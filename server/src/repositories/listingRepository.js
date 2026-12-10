@@ -24,29 +24,77 @@ const LISTING_SELECT = `
     ON ratings.reviewee_id = l.user_id
 `;
 
+const SORT_COLUMNS = {
+  newest: 'l.created_at DESC',
+  price_asc: 'l.price ASC, l.created_at DESC',
+  price_desc: 'l.price DESC, l.created_at DESC',
+};
+
 class ListingRepository {
   async findAll() {
-  const result = await pool.query(
-    `${LISTING_SELECT}
-     ORDER BY l.created_at DESC`
-  );
+    const result = await pool.query(
+      `${LISTING_SELECT}
+       ORDER BY l.created_at DESC`
+    );
 
-  return result.rows;
-}
+    return result.rows;
+  }
 
-async findById(id) {
-  const result = await pool.query(
-    `${LISTING_SELECT}
-     WHERE l.id = $1`,
-    [id]
-  );
+  async findById(id) {
+    const result = await pool.query(
+      `${LISTING_SELECT}
+       WHERE l.id = $1`,
+      [id]
+    );
 
-  return result.rows[0];
-}
+    return result.rows[0];
+  }
+
+  async search({ q, category, location, minPrice, maxPrice, sort } = {}) {
+    const conditions = [];
+    const params = [];
+
+    if (q) {
+      params.push(`%${q}%`);
+      conditions.push(`(l.title ILIKE $${params.length} OR l.description ILIKE $${params.length})`);
+    }
+
+    if (category && category !== 'all') {
+      params.push(category);
+      conditions.push(`l.category = $${params.length}`);
+    }
+
+    if (location && location !== 'all') {
+      params.push(`%${location}%`);
+      conditions.push(`l.location ILIKE $${params.length}`);
+    }
+
+    if (minPrice !== null && minPrice !== undefined && minPrice !== '') {
+      params.push(Number(minPrice));
+      conditions.push(`l.price >= $${params.length}`);
+    }
+
+    if (maxPrice !== null && maxPrice !== undefined && maxPrice !== '') {
+      params.push(Number(maxPrice));
+      conditions.push(`l.price <= $${params.length}`);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const orderBy = SORT_COLUMNS[sort] || SORT_COLUMNS.newest;
+
+    const result = await pool.query(
+      `${LISTING_SELECT}
+       ${whereClause}
+       ORDER BY ${orderBy}`,
+      params
+    );
+
+    return result.rows;
+  }
 
   async create({ userId, title, description, price, category }) {
     const result = await pool.query(
-      `INSERT INTO listings (user_id, title, description, price, category) 
+      `INSERT INTO listings (user_id, title, description, price, category)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
       [userId, title, description, price, category]
     );
@@ -54,35 +102,35 @@ async findById(id) {
   }
 
   // Update an active listing
-async update(id, { title, description, price, category }) {
-  const result = await pool.query(
-    `UPDATE listings
-     SET title = COALESCE($1, title),
-         description = COALESCE($2, description),
-         price = COALESCE($3, price),
-         category = COALESCE($4, category),
-         updated_at = CURRENT_TIMESTAMP
-     WHERE id = $5
-       AND status = 'active'
-     RETURNING *`,
-    [title, description, price, category, id]
-  );
+  async update(id, { title, description, price, category }) {
+    const result = await pool.query(
+      `UPDATE listings
+       SET title = COALESCE($1, title),
+           description = COALESCE($2, description),
+           price = COALESCE($3, price),
+           category = COALESCE($4, category),
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $5
+         AND status = 'active'
+       RETURNING *`,
+      [title, description, price, category, id]
+    );
 
-  return result.rows[0];
-}
+    return result.rows[0];
+  }
 
-// Delete an active listing
-async delete(id) {
-  const result = await pool.query(
-    `DELETE FROM listings
-     WHERE id = $1
-       AND status = 'active'
-     RETURNING *`,
-    [id]
-  );
+  // Delete an active listing
+  async delete(id) {
+    const result = await pool.query(
+      `DELETE FROM listings
+       WHERE id = $1
+         AND status = 'active'
+       RETURNING *`,
+      [id]
+    );
 
-  return result.rows[0];
-}
+    return result.rows[0];
+  }
 }
 
 export default new ListingRepository();
