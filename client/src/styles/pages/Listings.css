@@ -73,9 +73,23 @@
   font: inherit;
 }
 
+/* Range sliders shouldn't have tall 44px box padding */
+.listings-filters input[type="range"] {
+  min-height: auto;
+  padding: 0.25rem 0;
+  border: none;
+  background: transparent;
+}
+
+.listings-price-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-small);
+}
+
 .listings-filter-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   align-items: end;
   gap: var(--spacing-medium);
 }
@@ -89,6 +103,7 @@
   color: var(--color-primary);
   font: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .listings-clear-button:hover {
@@ -105,9 +120,22 @@
   display: grid;
   grid-template-columns: repeat(
     auto-fill,
-    minmax(min(100%, 250px), 1fr)
+    minmax(min(100%, 260px), 1fr)
   );
-  gap: var(--spacing-large);
+  gap: var(--spacing-medium);
+  justify-items: center;
+}
+
+.listing-image-fallback {
+  width: 100%;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border-radius: var(--border-radius-medium);
+  font-size: var(--font-size-small);
 }
 
 .listings-empty,
@@ -163,14 +191,4 @@
     width: 100%;
     text-align: center;
   }
-}
-
-.listings-grid {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(min(100%, 260px), 1fr)
-  );
-  gap: var(--spacing-medium);
-  justify-items: center;
 }
