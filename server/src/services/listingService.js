@@ -1,6 +1,9 @@
 import listingRepository from "../repositories/listingRepository.js";
 import { HttpError } from "../utils/httpError.js";
 
+const ALLOWED_SORTS = new Set(["newest", "price_asc", "price_desc"]);
+const MAX_PRICE = 99999999.99;
+
 function validateId(id, action) {
   if (!/^[1-9]\d*$/.test(String(id)) || Number(id) > 2147483647) {
     throw new HttpError(400, action, "listing ID must be a positive integer");
@@ -25,7 +28,7 @@ function validateInput(data, action, partial = false) {
     const price = data.price;
     if (!["string", "number"].includes(typeof price) ||
         !/^\d+(?:\.\d{1,2})?$/.test(String(price)) ||
-        !Number.isFinite(Number(price)) || Number(price) > 99999999.99) {
+        !Number.isFinite(Number(price)) || Number(price) > MAX_PRICE) {
       throw new HttpError(400, action, "price must be between 0 and 99999999.99 with at most two decimal places");
     }
     values.price = price;
@@ -44,21 +47,69 @@ function validateInput(data, action, partial = false) {
   return values;
 }
 
+function parsePriceFilter(value, fieldName, action) {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return null;
+  }
+  const raw = String(value).trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) {
+    throw new HttpError(400, action, `${fieldName} must be a non-negative number with at most two decimal places`);
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num > MAX_PRICE) {
+    throw new HttpError(400, action, `${fieldName} must be between 0 and ${MAX_PRICE}`);
+  }
+  return num;
+}
+
 async function requireListing(id, action) {
   validateId(id, action);
   const listing = await listingRepository.findById(id);
   if (!listing) throw new HttpError(404, action, "listing " + id + " does not exist");
   return listing;
 }
+
 export async function getAllListings() {
   return listingRepository.findAll();
 }
+
+export async function searchListings(rawQuery = {}) {
+  const action = "search listings";
+  const queryObj = rawQuery && typeof rawQuery === "object" && !Array.isArray(rawQuery) ? rawQuery : {};
+
+  const q = typeof queryObj.q === "string" ? queryObj.q.trim() : "";
+  const category = typeof queryObj.category === "string" ? queryObj.category.trim() : "all";
+  const location = typeof queryObj.location === "string" ? queryObj.location.trim() : "all";
+
+  const minPrice = parsePriceFilter(queryObj.minPrice, "minPrice", action);
+  const maxPrice = parsePriceFilter(queryObj.maxPrice, "maxPrice", action);
+
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    throw new HttpError(400, action, "minPrice cannot be greater than maxPrice");
+  }
+
+  const sort = typeof queryObj.sort === "string" && ALLOWED_SORTS.has(queryObj.sort)
+    ? queryObj.sort
+    : "newest";
+
+  return listingRepository.search({
+    q: q || null,
+    category,
+    location,
+    minPrice,
+    maxPrice,
+    sort,
+  });
+}
+
 export async function getListingById(id) {
   return requireListing(id, "load listing");
 }
+
 export async function createListing(userId, data) {
   return listingRepository.create({ userId, ...validateInput(data, "create listing") });
 }
+
 // Update an active listing owned by the user
 export async function updateListing(userId, listingId, data) {
   const action = "update listing";
