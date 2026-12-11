@@ -17,7 +17,7 @@ npm run db:setup            # creates the database and runs any new migrations +
 npm run dev                 # Express on :8000, Vite on :5173 (proxies /api to Express)
 ```
 
-Open http://localhost:5173. The home page should say "Server and database connected".
+Open http://localhost:5173 and sign in. Seed data creates two demo accounts, `demo_seller` and `demo_buyer`, both with the password `demo-password`, plus six sample listings. To confirm the server can reach Postgres, open http://localhost:8000/api/health; it should report `"database": "connected"`.
 
 | Script | What it does |
 | --- | --- |

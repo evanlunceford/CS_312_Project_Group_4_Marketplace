@@ -191,7 +191,7 @@ export default function Listings() {
           <input
             id="listing-search"
             type="search"
-            placeholder="Search items, categories or sellers..."
+            placeholder="Search titles and descriptions..."
             value={filters.search}
             onChange={updateFilter("search")}
           />

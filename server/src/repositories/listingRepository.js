@@ -65,8 +65,8 @@ class ListingRepository {
     }
 
     if (location && location !== 'all') {
-      params.push(`%${location}%`);
-      conditions.push(`l.location ILIKE $${params.length}`);
+      params.push(location);
+      conditions.push(`lower(l.location) = lower($${params.length})`);
     }
 
     if (minPrice !== null && minPrice !== undefined && minPrice !== '') {
@@ -92,28 +92,30 @@ class ListingRepository {
     return result.rows;
   }
 
-  async create({ userId, title, description, price, category }) {
+  async create({ userId, title, description, price, category, location = null }) {
     const result = await pool.query(
-      `INSERT INTO listings (user_id, title, description, price, category)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [userId, title, description, price, category]
+      `INSERT INTO listings (user_id, title, description, price, category, location)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [userId, title, description, price, category, location]
     );
     return result.rows[0];
   }
 
   // Update an active listing
-  async update(id, { title, description, price, category }) {
+  // A location of undefined leaves it unchanged; null clears it
+  async update(id, { title, description, price, category, location }) {
     const result = await pool.query(
       `UPDATE listings
        SET title = COALESCE($1, title),
            description = COALESCE($2, description),
            price = COALESCE($3, price),
            category = COALESCE($4, category),
+           location = CASE WHEN $5::boolean THEN $6::varchar ELSE location END,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $5
+       WHERE id = $7
          AND status = 'active'
        RETURNING *`,
-      [title, description, price, category, id]
+      [title, description, price, category, location !== undefined, location ?? null, id]
     );
 
     return result.rows[0];

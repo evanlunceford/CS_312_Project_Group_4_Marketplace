@@ -11,7 +11,8 @@ export default function EditListingForm({
     title: listing.title,
     description: listing.description,
     price: listing.price,
-    category: listing.category
+    category: listing.category,
+    location: listing.location || ""
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -105,6 +106,18 @@ export default function EditListingForm({
           onChange={handleChange}
           maxLength={100}
           required
+        />
+
+        <label htmlFor="edit-location">
+          Pickup location (optional)
+        </label>
+
+        <input
+          id="edit-location"
+          name="location"
+          value={form.location}
+          onChange={handleChange}
+          maxLength={100}
         />
       </fieldset>
 

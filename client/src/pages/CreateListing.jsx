@@ -33,7 +33,8 @@ export default function CreateListing() {
     title: "",
     description: "",
     price: "",
-    category: ""
+    category: "",
+    location: ""
   });
 
   const [image, setImage] = useState(null);
@@ -236,6 +237,21 @@ export default function CreateListing() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div className="create-listing-field">
+              <label htmlFor="listing-location">
+                Pickup location (optional)
+              </label>
+
+              <input
+                id="listing-location"
+                name="location"
+                value={form.location}
+                onChange={handleChange}
+                placeholder="e.g. Campus"
+                maxLength={100}
+              />
             </div>
           </fieldset>
         </section>

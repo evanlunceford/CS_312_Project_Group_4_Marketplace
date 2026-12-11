@@ -33,6 +33,14 @@ function validateInput(data, action, partial = false) {
     }
     values.price = price;
   }
+  // Location is optional: blank text or null clears it
+  if (data.location !== undefined) {
+    if (data.location !== null &&
+        (typeof data.location !== "string" || data.location.trim().length > 100)) {
+      throw new HttpError(400, action, "location must be text of at most 100 characters");
+    }
+    values.location = data.location === null ? null : data.location.trim() || null;
+  }
   // Prevent direct modification of listing status
   if (data.status !== undefined) {
     throw new HttpError(

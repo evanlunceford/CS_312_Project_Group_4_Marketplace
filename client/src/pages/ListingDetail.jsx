@@ -121,7 +121,9 @@ function ListingDetailContent({ id }) {
 
             <div className="listing-detail-info">
               <span className="listing-detail-category">
-                {listing.category}
+                {listing.location
+                  ? `${listing.category} · ${listing.location}`
+                  : listing.category}
               </span>
 
               <h1>{listing.title}</h1>

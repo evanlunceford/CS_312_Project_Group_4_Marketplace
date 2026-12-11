@@ -80,6 +80,22 @@ test("database migrations, authentication, listing CRUD and reviews", {
     assert.equal(one.body.data.title, "Desk");
     assert.equal(one.body.data.price, "12.50");
   });
+  await t.test("location is stored, filterable and clearable", async () => {
+    const created = await request("/listings", { method: "POST", cookie,
+      body: { title: "Lamp", description: "Desk lamp", price: "8", category: "Furniture", location: " Test Town " } });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.data.location, "Test Town");
+    const matches = await request("/listings/search?location=test%20town");
+    assert.equal(matches.status, 200);
+    assert.deepEqual(matches.body.data.map(listing => listing.id), [created.body.data.id]);
+    assert.equal((await request("/listings/search?location=Nowhere")).body.data.length, 0);
+    const priceOnly = await request("/listings/" + created.body.data.id, { method: "PUT", cookie, body: { price: "9" } });
+    assert.equal(priceOnly.body.data.location, "Test Town");
+    const cleared = await request("/listings/" + created.body.data.id, { method: "PUT", cookie, body: { location: "" } });
+    assert.equal(cleared.body.data.location, null);
+    assert.equal((await request("/listings/" + created.body.data.id, { method: "PUT", cookie, body: { location: 5 } })).status, 400);
+    assert.equal((await request("/listings/" + created.body.data.id, { method: "DELETE", cookie })).status, 200);
+  });
   await t.test("owner can update and zero is a valid price", async () => {
   const result = await request("/listings/" + listingId, {
     method: "PUT",

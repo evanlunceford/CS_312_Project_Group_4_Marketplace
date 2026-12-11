@@ -67,7 +67,9 @@ export default function ListingCard({ listing }) {
 
       <div className="listing-card-content">
         <span className="listing-card-category">
-          {listing.category}
+          {listing.location
+            ? `${listing.category} · ${listing.location}`
+            : listing.category}
         </span>
 
         <Link

@@ -23,10 +23,9 @@ export default function App() {
           <Route path="/listings" element={<Listings />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profiles/:userId" element={<Profile />} />
-          <Route path="*" element={<NotFound />} />
-          <Route path="/listings" element={<Listings />} />
           <Route path="/listings/new" element={<CreateListing />} />
           <Route path="/listings/:id" element={<ListingDetail />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Route>
     </Routes>
